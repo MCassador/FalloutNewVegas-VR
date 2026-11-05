@@ -1,0 +1,49 @@
+FALLOUT: NEW VEGAS VR - By MCassador
+====================================
+
+Fallout: New Vegas em VR: maos e armas no controle, fisica dos NPCs (segurar, puxar, bater, cravar), recarga com as
+maos, Pip-Boy no pulso, camera lenta e o BT pilotavel (com o mod TitanFallout).
+
+
+DO QUE VOCE PRECISA
+-------------------
+- Fallout: New Vegas da Steam (versao 1.4.0.525)
+- Headset no PC: feito e testado com Quest + Virtual Desktop
+- Internet na hora de instalar (o instalador baixa o xNVSE do GitHub dele)
+
+O instalador ja cuida do xNVSE, do JIP LN e do 4GB Patch. Voce nao precisa baixar nada a mao.
+
+
+INSTALAR
+--------
+1. Abra o jogo uma vez pela Steam, va ate o menu e feche.
+2. Baixe e abra o FalloutNV-VR-Instalador.exe. Clique em Instalar.
+   Se o Windows avisar: "Mais informacoes" > "Executar assim mesmo".
+   Se pedir permissao: botao direito > Executar como administrador.
+3. Conecte o headset e clique em Jogar (ou abra o jogo pela Steam).
+   Na primeira vez: Ajustes > VR > Calibrar, para o corpo ficar do seu tamanho.
+
+O instalador nao mexe na sua ordem de mods e deixa o jogo em modo janela: o mod ajusta a janela do PC sozinho.
+
+
+ATUALIZAR
+---------
+Abra o instalador: se houver versao nova, ele avisa. Clique em Atualizar agora. A sua calibracao e as suas pegadas ficam.
+
+
+O BT DO TITANFALL
+-----------------
+O mod ja sabe pilotar. Instale o TitanFallout (https://www.nexusmods.com/newvegas/mods/55673) para ter o robo.
+A cabine, os sons e as animacoes do Titanfall 2 NAO vem aqui: sao arquivos da EA/Respawn e nao podem ser distribuidos.
+Sem eles, voce pilota sem a cabine e sem os sons.
+
+
+DESINSTALAR
+-----------
+Abra o instalador e clique em Desinstalar: ele tira o que pos e devolve os arquivos de antes.
+
+
+PROBLEMAS
+---------
+Os registros ficam na pasta do jogo: FalloutNV_d3d9.log e fnvvr_crash.log. Eles sao apagados a cada vez que o jogo abre,
+entao copie antes de abrir de novo.

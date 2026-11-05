@@ -1,0 +1,38 @@
+FALLOUT: NEW VEGAS VR - CREDITOS
+================================
+
+Mod: MCassador
+
+Baseado em
+- DXVK, de Philip Rebohle e colaboradores (licenca zlib, veja LICENCA-DXVK.txt)
+  https://github.com/doitsujin/dxvk
+- FNVVR Reborn, de df4l (licenca zlib)
+  https://github.com/df4l/FNVVR
+- Fallout New Vegas VR (FNVVRMC), de LIME99902: partes do corpo, da mira e de outras logicas vieram daqui
+  https://github.com/LIME99902/Fallout-New-Vegas-VR
+- New Vegas Tick Fix: a correcao do tempo do jogo foi baseada nele (LGPL)
+  https://www.nexusmods.com/newvegas/mods/66537
+- OpenComposite (openvr_api.dll incluso, para rodar direto no OpenXR)
+  https://gitlab.com/znixian/OpenOVR
+
+Ideias e estudos (nada copiado destes)
+- Ragdolls e Ragdoll Pinning, de MadAce: reacoes de morte e pregar o corpo na parede, refeitos no nosso codigo
+  https://www.nexusmods.com/newvegas/mods/97401
+- PLANCK (Skyrim VR), Blade & Sorcery e Hard Bullet: referencia para a fisica de segurar e bater
+- fnv_decomp, de momusdigital: usado para entender o jogo
+  https://github.com/momusdigital/fnv_decomp
+
+Instalados junto
+- xNVSE: baixado do GitHub do proprio xNVSE durante a instalacao (nao vem no pacote)
+  https://github.com/xNVSE/NVSE  -  https://www.nexusmods.com/newvegas/mods/67883
+- JIP LN NVSE Plugin 57.30, de jazzisparis (vem no pacote, licenca GPL-3, veja LICENCA-JIP-LN.txt)
+  Codigo-fonte: https://github.com/jazzisparis/JIP-LN-NVSE  -  https://www.nexusmods.com/newvegas/mods/58277
+- FNV 4GB Patcher: o instalador aplica no FalloutNV.exe da Steam os mesmos bytes que ele muda
+  https://www.nexusmods.com/newvegas/mods/62552
+
+Recomendados, baixe de quem fez (nao vem aqui)
+- JohnnyGuitar NVSE: https://www.nexusmods.com/newvegas/mods/66927
+- TitanFallout (o BT pilotavel): https://www.nexusmods.com/newvegas/mods/55673
+
+Fallout: New Vegas e da Bethesda e da Obsidian. Titanfall e da Respawn e da EA. Este e um projeto de fas, sem ligacao
+com nenhuma delas. Voce precisa ter o jogo.
