@@ -3,18 +3,6 @@ FALLOUT: NEW VEGAS VR - CREDITOS
 
 Mod: MCassador
 
-Baseado em
-- DXVK, de Philip Rebohle e colaboradores (licenca zlib, veja LICENCA-DXVK.txt)
-  https://github.com/doitsujin/dxvk
-- FNVVR Reborn, de df4l (licenca zlib)
-  https://github.com/df4l/FNVVR
-- Fallout New Vegas VR (FNVVRMC), de LIME99902: partes do corpo, da mira e de outras logicas vieram daqui
-  https://github.com/LIME99902/Fallout-New-Vegas-VR
-- New Vegas Tick Fix: a correcao do tempo do jogo foi baseada nele (LGPL)
-  https://www.nexusmods.com/newvegas/mods/66537
-- OpenComposite (openvr_api.dll incluso, para rodar direto no OpenXR)
-  https://gitlab.com/znixian/OpenOVR
-
 Ideias e estudos (nada copiado destes)
 - Ragdolls e Ragdoll Pinning, de MadAce: reacoes de morte e pregar o corpo na parede, refeitos no nosso codigo
   https://www.nexusmods.com/newvegas/mods/97401
