@@ -1,0 +1,293 @@
+#version 450
+// FNVVR: the motion of each pixel for FSR 2, from the depth and the eye's camera now and one frame before (the world
+// is still in it: what moves on its own is not seen; the head and the walking are, which is nearly all of it in VR).
+// The result: the UV this pixel's point had in the previous frame, minus its UV now (both without the jitter).
+// 19/11 (as MODWVR's helper does it, and as FSR 2 reads a sample: "unjittered position = pixel centre - jitter"): the point
+// is found where the jittered sample really was; the sky (depth 1) moves by the turn only; what is nearer than a set
+// distance (the hands, the gun, the own body: they move with the controllers, not with the world) is marked reactive
+// for FSR (0.9, AMD's ceiling); and a check: the colour of this frame against the previous frame's, moved by the
+// vectors and not moved, summed over one pixel in 64 (the vectors are right when the moved difference is the smaller).
+
+#extension GL_EXT_samplerless_texture_functions : require
+
+layout(local_size_x = 8, local_size_y = 8) in;
+
+// 19/11: with the game's MSAA (FSR 3.1's "MSAA" row) the depth is multisampled: its nearest sample is taken
+#ifdef MSAA_DEPTH
+layout(set = 0, binding = 0) uniform texture2DMS u_depth;
+#else
+layout(set = 0, binding = 0) uniform texture2D u_depth;
+#endif
+layout(set = 0, binding = 1, rg16f) uniform writeonly image2D u_motion;
+layout(set = 0, binding = 2) uniform texture2D u_previous;
+layout(set = 0, binding = 3) uniform texture2D u_current;
+layout(set = 0, binding = 4, r8) uniform writeonly image2D u_reactive;
+layout(set = 0, binding = 5) buffer Sums { uint sums[32]; } s;
+// 19/11 (user: black dots that stay and spread): the depth FSR reads, written here without NaN / infinite / out of 0-1
+layout(set = 0, binding = 6, r32f) uniform writeonly image2D u_cleanDepth;
+// 19/11 (item B, as MODWVR's helper: your own hands and gun move with you): each hand's capsule in this camera's axes (A.w its
+// radius, 0 none), and the hand's motion from this camera's axes to the previous camera's (3 rows, translation in w)
+layout(set = 0, binding = 7) readonly buffer Hands {
+  vec4 capA[2];
+  vec4 capB[2];
+  vec4 rows[6];
+  vec4 flags;   // x hands on, y their reactive; 05/12 round 3: z the actor mask's reactive, w 1 = the mask is there
+  // 05/12 round 3 step 2: the actors' own rigid motion: x their count, y 1 = on; 3 rows each (as the hands')
+  // 08/12 (objmv0812): y 2 = the mask holds each pixel's own motion instead (vr_object_motion.cpp; no rows)
+  vec4 actorHead;
+  vec4 actorRows[762];
+} hands;
+
+// 05/12 round 3: the actor mask's columns (the skinned draws of this eye's scene; alpha 1 = an actor's pixel)
+layout(set = 0, binding = 8) uniform texture2D u_actor;
+
+layout(push_constant) uniform Push {
+  // The previous camera's axes (forward, right, up) in the current camera's, its rows; w: the current place in the
+  // previous camera's axes
+  vec4 row0;
+  vec4 row1;
+  vec4 row2;
+  // Frustums as tangents (left, right, top, bottom), now and before
+  vec4 frustumNow;
+  vec4 frustumBefore;
+  // Near, far, width, height
+  vec4 planes;
+  // The jitter told to FSR (render px), the reactive distance (game units, 0 none), the check on (1) with a previous frame
+  vec4 jitter;
+  // 19/11: the previous frame's jitter (render px), for the check
+  vec4 before;
+} p;
+
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+// 19/11: the previous colour's luma at a point (pixel units, centres at i + 0.5), bilinear
+float previousAt(vec2 at, vec2 size) {
+  vec2  q  = clamp(at - 0.5, vec2(0.0), size - 1.001);
+  ivec2 i  = ivec2(floor(q));
+  vec2  f  = q - vec2(i);
+  float a  = luma(texelFetch(u_previous, i, 0).rgb);
+  float b  = luma(texelFetch(u_previous, i + ivec2(1, 0), 0).rgb);
+  float c  = luma(texelFetch(u_previous, i + ivec2(0, 1), 0).rgb);
+  float d  = luma(texelFetch(u_previous, i + ivec2(1, 1), 0).rgb);
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void addError(uint k, float now, vec2 at, vec2 size) {
+  atomicAdd(s.sums[k], uint(abs(now - previousAt(at, size)) * 10000.0));
+}
+
+void main() {
+  ivec2 px   = ivec2(gl_GlobalInvocationID.xy);
+  vec2  size = p.planes.zw;
+
+  if (px.x >= int(size.x) || px.y >= int(size.y))
+    return;
+
+#ifdef MSAA_DEPTH
+  float z    = 1.0;
+
+  for (int i = 0; i < textureSamples(u_depth); i++)
+    z = min(z, texelFetch(u_depth, px, i).r);
+#else
+  float z    = texelFetch(u_depth, px, 0).r;
+#endif
+  bool  clean = p.before.w > 0.5;
+  bool  badZ  = isnan(z) || isinf(z) || z < 0.0 || z > 1.0;
+
+  if (clean && badZ)
+    z = 1.0;
+
+  imageStore(u_cleanDepth, px, vec4(clean ? clamp(z, 0.0, 1.0) : z));
+  float n    = p.planes.x;
+  float f    = p.planes.y;
+  bool  sky  = z >= 0.9999995;
+  // Where this pixel's sample was without the jitter (FSR: pixel centre - jitter)
+  vec2  uv   = (vec2(px) + 0.5 - p.jitter.xy) / size;
+  vec2  ndc  = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0);
+  // The projection's depth, z = f / (f - n) * (1 - n / d), back to the distance along the view
+  float d    = n / max(1.0 - z * (f - n) / f, 1e-6);
+  float tx   = p.frustumNow.x + (p.frustumNow.y - p.frustumNow.x) * (ndc.x + 1.0) * 0.5;
+  float ty   = p.frustumNow.w + (p.frustumNow.z - p.frustumNow.w) * (ndc.y + 1.0) * 0.5;
+  vec3  v    = vec3(1.0, tx, ty) * (sky ? 1.0 : d);
+  vec3  q    = vec3(dot(p.row0.xyz, v), dot(p.row1.xyz, v), dot(p.row2.xyz, v));
+
+  if (!sky)
+    q += vec3(p.row0.w, p.row1.w, p.row2.w);
+
+  // 11/12 (fsr31igual-1112): actorHead.w is bits now: 1 riding (the 'attached' cabin, as before), 2 MODWVR's reactive draws (the mask's
+  // alpha below 0 = a PARTICLE / PRECIP / BEAM / BOLT / WATER draw: reactive min(-alpha, 0.9), his 0x1060a1c0 misc2.x), 4 his 'body motion
+  // only' (a skinned draw whose palette is past c127 keeps its actor's rigid rows under the per-object vectors)
+  uint headBits = uint(max(hands.actorHead.w, 0.0) + 0.5);
+  bool riding   = (headBits & 1u) != 0u;
+  bool natReact = (headBits & 2u) != 0u;
+  bool natBody  = (headBits & 4u) != 0u;
+
+  // 05/12 round 3 step 2: an actor's pixel (its number in the mask's red) moves with its own geometry, not with the world
+  bool ownActor = false;
+
+  if (!sky && hands.flags.w > 0.5 && hands.actorHead.y > 0.5 && (hands.actorHead.y < 1.5 || natBody)) {
+    vec4 m  = texelFetch(u_actor, px, 0);
+    uint id = uint(m.r * 255.0 + 0.5);
+
+    if (m.a > 0.5 && id > 0u && id <= uint(hands.actorHead.x)) {
+      uint b  = (id - 1u) * 3u;
+      vec4 a0 = hands.actorRows[b], a1 = hands.actorRows[b + 1u], a2 = hands.actorRows[b + 2u];
+      q = vec3(dot(a0.xyz, v) + a0.w, dot(a1.xyz, v) + a1.w, dot(a2.xyz, v) + a2.w);
+      ownActor = true;
+    }
+  }
+
+  // A point inside a hand's capsule moves with that hand
+  bool inHand = false;
+
+  if (!sky && hands.flags.x > 0.5) {
+    int k = -1;
+    float best = 1e30;
+
+    for (int h = 0; h < 2; h++) {
+      vec4 A = hands.capA[h], B = hands.capB[h];
+
+      if (A.w > 0.0) {
+        vec3 ab = B.xyz - A.xyz;
+        float t = clamp(dot(v - A.xyz, ab) / max(dot(ab, ab), 1e-6), 0.0, 1.0);
+        float dist = length(v - (A.xyz + ab * t));
+
+        if (dist < A.w && dist < best) {
+          best = dist;
+          k = h;
+        }
+      }
+    }
+
+    if (k >= 0) {
+      vec4 m0 = hands.rows[k * 3], m1 = hands.rows[k * 3 + 1], m2 = hands.rows[k * 3 + 2];
+      q = vec3(dot(m0.xyz, v) + m0.w, dot(m1.xyz, v) + m1.w, dot(m2.xyz, v) + m2.w);
+      inHand = true;
+    }
+  }
+
+  vec2 moved = vec2(0.0);
+
+  if (q.x > (sky ? 1e-4 : n * 0.5)) {
+    vec2 t    = q.yz / q.x;
+    vec2 ndc2 = vec2(2.0 * (t.x - p.frustumBefore.x) / (p.frustumBefore.y - p.frustumBefore.x) - 1.0,
+                     2.0 * (t.y - p.frustumBefore.w) / (p.frustumBefore.z - p.frustumBefore.w) - 1.0);
+    vec2 uv2  = vec2((ndc2.x + 1.0) * 0.5, (1.0 - ndc2.y) * 0.5);
+    moved = uv2 - uv;
+  }
+
+  // 08/12 (objmv0812): the object's own motion, as its vertex shader drew it with this frame's and the frame before's constants:
+  // red / green = (previous - current) drawn pixels with each frame's jitter in it (taken out here: the jitter told now and the one
+  // before), blue 1 = valid. It wins over the camera's, an actor's rigid rows and a hand's capsule.
+  vec2 cameraMoved = moved;
+  bool objMv = false;
+
+  if (!sky && hands.flags.w > 0.5 && hands.actorHead.y > 1.5) {
+    vec4 m = texelFetch(u_actor, px, 0);
+
+    // (11/12 fsr31igual-1112: with his reactive draws an alpha-only write over the object keeps its vector: blue alone says valid)
+    if ((m.a > 0.5 || natReact) && m.b > 0.5 && !any(isnan(m.rg)) && !any(isinf(m.rg))) {
+      moved = (m.rg - (p.before.xy - p.jitter.xy)) / size;
+      objMv = true;
+    }
+  }
+
+  // 06/12 round 9: riding, what is nearer than actorHead.z rides with the camera (cabin, cockpit, sight): not moved on the screen
+  bool attached = !sky && !inHand && riding && d < hands.actorHead.z;
+
+  if (attached && !ownActor && !objMv)
+    moved = vec2(0.0);
+
+  bool badMv = any(isnan(moved)) || any(isinf(moved));
+
+  if (clean && badMv)
+    moved = vec2(0.0);
+
+  if (clean && (badZ || badMv))
+    atomicAdd(s.sums[badZ ? 10 : 11], 1u);
+
+  imageStore(u_motion, px, vec4(moved, 0.0, 0.0));
+  // (the hands have their own motion now: not reactive); 05/12 (the MODWVR way, hands.flags.y > 0): their pixels reactive too, as no
+  // object motion tells a hand's own animation (fingers, recoil, a reload) apart from the controller's motion; 0 = as before
+  float react = inHand ? hands.flags.y : ((!sky && p.jitter.z > 0.0 && d < p.jitter.z) ? p.before.z : 0.0);
+  // 05/12 round 3: an actor's pixel (no own motion for it yet): reactive, so its history is not dragged along
+  bool actor = hands.flags.w > 0.5 && !sky && texelFetch(u_actor, px, 0).a > 0.5;
+
+  if (actor)
+    react = max(react, hands.flags.z);
+
+  // 11/12 (fsr31igual-1112): MODWVR's reactive mask: only his masked draws (particles, rain, beams, bolts, water), at most 0.9
+  if (natReact && hands.flags.w > 0.5) {
+    float ma = texelFetch(u_actor, px, 0).a;
+
+    if (ma < -0.01)
+      react = max(react, min(clamp(-ma, 0.0, 1.0), 0.9));
+  }
+
+  imageStore(u_reactive, px, vec4(react));
+
+  // 11/12 (fsr31igual-1112): the reactive pixels on the 1-in-64 grid (the 'Stats fsr31native' line)
+  if (react > 0.0 && (px.x & 7) == 4 && (px.y & 7) == 4)
+    atomicAdd(s.sums[31], 1u);
+
+  if (actor && (px.x & 7) == 4 && (px.y & 7) == 4)
+    atomicAdd(s.sums[18], 1u);
+
+  if (ownActor && (px.x & 7) == 4 && (px.y & 7) == 4)
+    atomicAdd(s.sums[19], 1u);
+
+  // 06/12 round 8: the mask's pixels as this pass sees them, no other condition
+  if ((px.x & 7) == 4 && (px.y & 7) == 4 && texelFetch(u_actor, px, 0).a > 0.5)
+    atomicAdd(s.sums[20], 1u);
+
+  // 05/12: the hands' share of the picture, on the check's grid (the 5 s line)
+  if (inHand && (px.x & 7) == 4 && (px.y & 7) == 4)
+    atomicAdd(s.sums[17], 1u);
+
+  // The check, on one pixel in 64 (19/11: bilinear, the previous frame's jitter taken into account, and the vectors tried
+  // scaled and shifted: the smallest difference must be the vectors as they are, or they are off by that much)
+  if (p.jitter.w > 0.5 && (px.x & 7) == 4 && (px.y & 7) == 4 && px.x > 8 && px.y > 8 && px.x < int(size.x) - 9 && px.y < int(size.y) - 9) {
+    float now  = luma(texelFetch(u_current, px, 0).rgb);
+    // This sample's point, unjittered, in pixels; where it was in the previous frame's own (jittered) pixels
+    vec2 here  = vec2(px) + 0.5 - p.jitter.xy;
+    vec2 mv    = moved * size;
+    vec2 then  = here + p.before.xy;
+    addError(0u, now, then + mv, size);
+    addError(1u, now, vec2(px) + 0.5, size);
+    addError(2u, now, then + mv * 0.8, size);
+    addError(3u, now, then + mv * 1.2, size);
+    addError(4u, now, then + mv + vec2(0.5, 0.0), size);
+    addError(5u, now, then + mv - vec2(0.5, 0.0), size);
+    addError(6u, now, then + mv + vec2(0.0, 0.5), size);
+    addError(7u, now, then + mv - vec2(0.0, 0.5), size);
+    // 19/11 (the wobble): the picture as if its jitter were not in it, and as if it were the other way (sums 14, 15)
+    addError(14u, now, vec2(px) + 0.5 + mv, size);
+    addError(15u, now, vec2(px) + 0.5 + p.jitter.xy - p.before.xy + mv, size);
+    // 06/12 round 9: the same two (as they are / not moved) split: attached under the riding distance (21-23) / the world beyond (24-26);
+    // 'as they are' measured with the camera's own motion here too, so the split proves which part the world's vectors fail on
+    {
+      float asThey = abs(now - previousAt(then + mv, size)), still = abs(now - previousAt(vec2(px) + 0.5, size));
+      bool near = !sky && hands.actorHead.z > 0.0 && d < hands.actorHead.z;
+      uint b = near ? 21u : 24u;
+      atomicAdd(s.sums[b], uint(asThey * 10000.0));
+      atomicAdd(s.sums[b + 1u], uint(still * 10000.0));
+      atomicAdd(s.sums[b + 2u], 1u);
+    }
+    atomicAdd(s.sums[8], 1u);
+
+    // 08/12 (objmv0812): on the object-vector pixels: how many, the error with their vectors / with the camera's motion / not moved
+    if (objMv) {
+      atomicAdd(s.sums[27], 1u);
+      atomicAdd(s.sums[28], uint(abs(now - previousAt(then + mv, size)) * 10000.0));
+      atomicAdd(s.sums[29], uint(abs(now - previousAt(then + cameraMoved * size, size)) * 10000.0));
+      atomicAdd(s.sums[30], uint(abs(now - previousAt(vec2(px) + 0.5, size)) * 10000.0));
+    }
+
+    // 19/11 (the dump: FSR's depth all 1): the checked pixels at the far plane
+    if (sky)
+      atomicAdd(s.sums[16], 1u);
+
+    if (length(mv) > 0.5)
+      atomicAdd(s.sums[9], 1u);
+  }
+}

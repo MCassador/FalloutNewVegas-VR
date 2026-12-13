@@ -2,13 +2,14 @@ FALLOUT: NEW VEGAS VR - By MCassador
 ====================================
 
 Fallout: New Vegas em VR: maos e armas no controle, fisica dos NPCs (segurar, puxar, bater, cravar), recarga com as
-maos, Pip-Boy no pulso, camera lenta e o BT pilotavel (com o mod TitanFallout).
+maos, corpo inteiro, Pip-Boy no pulso, camera lenta e veiculos pilotaveis (com mods de outros autores).
+(English below.)
 
 
 DO QUE VOCE PRECISA
 -------------------
-- Fallout: New Vegas da Steam (versao 1.4.0.525)
-- Headset no PC: feito e testado com Quest + Virtual Desktop
+- Fallout: New Vegas da Steam (versao 1.4.0.525). GOG: use o instalador Online.
+- Headset no PC: feito e testado com Quest + Virtual Desktop. O instalador tambem liga pelo SteamVR.
 - Internet na hora de instalar (o instalador baixa o xNVSE do GitHub dele)
 
 O instalador ja cuida do xNVSE, do JIP LN e do 4GB Patch. Voce nao precisa baixar nada a mao.
@@ -17,25 +18,32 @@ O instalador ja cuida do xNVSE, do JIP LN e do 4GB Patch. Voce nao precisa baixa
 INSTALAR
 --------
 1. Abra o jogo uma vez pela Steam, va ate o menu e feche.
-2. Baixe e abra o FalloutNV-VR-Instalador.exe. Clique em Instalar.
+2. Baixe e abra o FNVVR-Instalador-Normal-2.0.0.exe. Clique em Instalar.
    Se o Windows avisar: "Mais informacoes" > "Executar assim mesmo".
    Se pedir permissao: botao direito > Executar como administrador.
 3. Conecte o headset e clique em Jogar (ou abra o jogo pela Steam).
    Na primeira vez: Ajustes > VR > Calibrar, para o corpo ficar do seu tamanho.
 
-O instalador nao mexe na sua ordem de mods e deixa o jogo em modo janela: o mod ajusta a janela do PC sozinho.
+Outros instaladores: FNVVR-Instalador-Online (VR + co-op, com Mod Organizer 2 proprio) e FNVVR-Instalador-TTW (para
+quem ja tem o Tale of Two Wastelands). O instalador nao mexe na sua ordem de mods e nunca troca o seu dxvk.conf.
 
 
 ATUALIZAR
 ---------
-Abra o instalador: se houver versao nova, ele avisa. Clique em Atualizar agora. A sua calibracao e as suas pegadas ficam.
+Abra o instalador: se houver versao nova, ele avisa. Clique em Atualizar agora. A sua calibracao, as suas pegadas e o
+seu dxvk.conf ficam.
 
 
-O BT DO TITANFALL
------------------
-O mod ja sabe pilotar. Instale o TitanFallout (https://www.nexusmods.com/newvegas/mods/55673) para ter o robo.
-A cabine, os sons e as animacoes do Titanfall 2 NAO vem aqui: sao arquivos da EA/Respawn e nao podem ser distribuidos.
-Sem eles, voce pilota sem a cabine e sem os sons.
+MODS DE OUTROS AUTORES (NAO VEM AQUI, BAIXE DE QUEM FEZ)
+--------------------------------------------------------
+- BT pilotavel: TitanFallout - https://www.nexusmods.com/newvegas/mods/55673
+- BT com o visual do BT-7274: BT7274Summon - https://www.nexusmods.com/newvegas/mods/100481
+- Avioes: P51 Mustang Flight NV - https://www.nexusmods.com/newvegas/mods/99837
+- Vertibird e helicopteros: XRE Vertibird - https://www.nexusmods.com/newvegas/mods/45809
+- Carros: New Vegas Drivables - https://www.nexusmods.com/newvegas/mods/100007
+- Warthog: Halo Warthog - https://www.nexusmods.com/newvegas/mods/100402
+A cabine, os sons e as animacoes do Titanfall 2 NAO vem aqui: sao arquivos da EA/Respawn. Sem eles, voce pilota o BT
+sem a cabine e sem os sons.
 
 
 DESINSTALAR
@@ -45,5 +53,45 @@ Abra o instalador e clique em Desinstalar: ele tira o que pos e devolve os arqui
 
 PROBLEMAS
 ---------
-Os registros ficam na pasta do jogo: FalloutNV_d3d9.log e fnvvr_crash.log. Eles sao apagados a cada vez que o jogo abre,
-entao copie antes de abrir de novo.
+Os registros ficam na pasta do jogo: FalloutNV_d3d9.log e fnvvr_crash.log. O FalloutNV_d3d9.log e apagado a cada vez
+que o jogo abre, entao copie antes de abrir de novo. O botao "Relatorio de erros" do instalador junta tudo num ZIP.
+
+
+CODIGO-FONTE
+------------
+GNU GPL v3: https://github.com/MCassador/FalloutNewVegas-VR (pasta source). Licencas de cada parte: pasta licencas.
+
+
+=====================================================================================================================
+ENGLISH
+=====================================================================================================================
+
+Fallout: New Vegas in VR: hands and weapons on the controllers, NPC physics (grab, pull, hit, stab), reloading by hand,
+a full body, the Pip-Boy on your wrist, slow motion and pilotable vehicles (with other authors' mods).
+
+YOU NEED: Fallout: New Vegas from Steam (1.4.0.525; GOG: use the Online installer), a PC headset (made and tested with
+Quest + Virtual Desktop; SteamVR also works through the installer) and internet while installing (xNVSE is downloaded
+from its GitHub). The installer handles xNVSE, JIP LN and the 4GB Patch.
+
+INSTALL
+1. Start the game once from Steam, reach the main menu and quit.
+2. Download and run FNVVR-Instalador-Normal-2.0.0.exe. Click Instalar (Install).
+   If Windows warns you: "More info" > "Run anyway". If it asks for permission: right click > Run as administrator.
+3. Connect the headset and click Jogar (Play). The first time: Ajustes > VR > Calibrar (Settings > VR > Calibrate).
+Other installers: Online (VR + co-op with its own Mod Organizer 2) and TTW (for an existing Tale of Two Wastelands).
+The installer leaves your load order alone and never replaces your dxvk.conf.
+
+UPDATE: run the installer; when there is a new version click Atualizar agora (Update now). Calibration, grips and
+dxvk.conf are kept.
+
+OTHER AUTHORS' MODS (not included, download them from their authors): TitanFallout (BT, Nexus 55673), BT7274Summon
+(BT-7274 look, Nexus 100481), P51 Mustang Flight NV (planes, Nexus 99837), XRE Vertibird (Nexus 45809), New Vegas
+Drivables (cars, Nexus 100007), Halo Warthog (Nexus 100402). Titanfall 2's cockpit, sounds and animations are not
+included (EA/Respawn files): without them the BT is piloted without the cockpit and sounds.
+
+UNINSTALL: run the installer and click Desinstalar (Uninstall); it restores the previous files.
+
+PROBLEMS: the logs are in the game folder: FalloutNV_d3d9.log and fnvvr_crash.log. FalloutNV_d3d9.log is cleared each
+time the game starts: copy it first. The installer's "Relatorio de erros" (Error report) button zips everything.
+
+SOURCE CODE: GNU GPL v3, https://github.com/MCassador/FalloutNewVegas-VR (source folder). Licences: licencas folder.

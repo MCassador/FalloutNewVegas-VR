@@ -1,0 +1,16 @@
+[submodule "source/include/native/directx"]
+	path = source/include/native/directx
+	url = https://github.com/Joshua-Ashton/mingw-directx-headers
+[submodule "source/include/vulkan"]
+	path = source/include/vulkan
+	url = https://github.com/KhronosGroup/Vulkan-Headers
+[submodule "source/include/spirv"]
+	path = source/include/spirv
+	url = https://github.com/KhronosGroup/SPIRV-Headers.git
+[submodule "source/subprojects/libdisplay-info"]
+	path = source/subprojects/libdisplay-info
+	url = https://github.com/doitsujin/libdisplay-info.git
+	branch = windows
+[submodule "source/subprojects/dxbc-spirv"]
+	path = source/subprojects/dxbc-spirv
+	url = https://github.com/doitsujin/dxbc-spirv.git

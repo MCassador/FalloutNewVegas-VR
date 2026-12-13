@@ -1,26 +1,56 @@
-FALLOUT: NEW VEGAS VR - CREDITOS
-================================
+FALLOUT: NEW VEGAS VR - CREDITOS / CREDITS
+==========================================
 
-Mod: MCassador
+Mod: MCassador. Codigo do FNVVR / FNVVR code: GNU GPL v3 (COPYING, source/LICENCA-FNVVR.md).
 
-Ideias e estudos (nada copiado destes)
-- Ragdolls e Ragdoll Pinning, de MadAce: reacoes de morte e pregar o corpo na parede, refeitos no nosso codigo
-  https://www.nexusmods.com/newvegas/mods/97401
-- PLANCK (Skyrim VR), Blade & Sorcery e Hard Bullet: referencia para a fisica de segurar e bater
-- fnv_decomp, de momusdigital: usado para entender o jogo
-  https://github.com/momusdigital/fnv_decomp
+Codigo de terceiros / Third-party code
+- DXVK (base do d3d9.dll), zlib/libpng: licencas/DXVK-FNVVR-zlib.txt
+- Filthy Casual TTR (comer/beber / eating and drinking), MIT: licencas/LICENSE-FilthyCasualTTR.txt
+- MODWVR: codigo usado como base com a permissao do autor / code used as a base with the author's permission.
+- New Vegas Drivables (Into The Rough), GPL-3: curvas da visao termica / thermal vision curves.
+- add-on "night-vision" de ethanfel (https://github.com/ethanfel), GPL-3: gesto da visao noturna / night-vision gesture.
+- AMD FidelityFX / FSR (MIT): licencas/LICENSE-FidelityFX-FSR2.txt, licencas/LICENSE-FidelityFX-SDK.md
+- lStewieAl's Tweaks (MIT): remendos do motor / engine patches: licencas/LICENSE-lStewieAl-Tweaks-MIT.txt
+- cyberpunk-vr-port, de dariulone (MIT): gatilho, maos, arma solta / trigger, hands, loose weapon:
+  licencas/LICENSE-cyberpunk-vr-port-MIT.txt
+- SpidyVR, de Ilya Mezerowsky (GPL-3): peso do soco / punch weight
+- SMAA, de Jorge Jimenez e colaboradores (MIT): licencas/LICENSE-SMAA.txt
+- OpenVR (Valve, BSD-3): licencas/LICENSE-OpenVR-headers-BSD-3.txt, licencas/LICENSE-OpenVR-Valve-BSD-3.txt
+- libdisplay-info (MIT): licencas/LICENSE-libdisplay-info-MIT.txt
+- dxbc-spirv (MIT): licencas/LICENSE-dxbc-spirv-MIT.txt
 
-Instalados junto
-- xNVSE: baixado do GitHub do proprio xNVSE durante a instalacao (nao vem no pacote)
+Modelos 3D / 3D models (CC-BY 4.0, alterados para o FNVVR / modified for FNVVR)
+- Boeing Stearman PT-17, Junkers F13, SIAI-Marchetti SF.260, SNCASE Alouette II: helijah (Sketchfab)
+- Maule M-7: ismael.tharin (Sketchfab)
+- Carro da Barbie (1956): matheusfilipe5999 (Sketchfab) -
+  https://sketchfab.com/3d-models/escapamento-carro-da-barbie-1956-1698d3c84dd545ab8d9b06a86208037c
+- Shark: ssoh (Sketchfab); Trotter Fly: harway (Sketchfab)
+Detalhes / details: arquivos creditos-*.txt ao lado de cada modelo / next to each model.
+
+Instalados junto / Installed alongside
+- xNVSE: baixado do GitHub do proprio xNVSE durante a instalacao / downloaded from xNVSE's GitHub while installing
   https://github.com/xNVSE/NVSE  -  https://www.nexusmods.com/newvegas/mods/67883
-- JIP LN NVSE Plugin 57.30, de jazzisparis (vem no pacote, licenca GPL-3, veja LICENCA-JIP-LN.txt)
-  Codigo-fonte: https://github.com/jazzisparis/JIP-LN-NVSE  -  https://www.nexusmods.com/newvegas/mods/58277
-- FNV 4GB Patcher: o instalador aplica no FalloutNV.exe da Steam os mesmos bytes que ele muda
+- JIP LN NVSE Plugin 57.30, de jazzisparis (GPL-3, licencas/JIP-LN-GPL3.txt)
+  https://github.com/jazzisparis/JIP-LN-NVSE  -  https://www.nexusmods.com/newvegas/mods/58277
+- FNV 4GB Patcher: o instalador aplica os mesmos bytes / the installer applies the same bytes
   https://www.nexusmods.com/newvegas/mods/62552
+- OpenComposite (GPL-3, https://gitlab.com/znixian/OpenOVR) e openvr_api.dll da Valve (BSD-3)
 
-Recomendados, baixe de quem fez (nao vem aqui)
+Mods de outros autores, baixe de quem fez (nao vem aqui) / Other authors' mods, get them from the authors
 - JohnnyGuitar NVSE: https://www.nexusmods.com/newvegas/mods/66927
-- TitanFallout (o BT pilotavel): https://www.nexusmods.com/newvegas/mods/55673
+- TitanFallout (BT pilotavel / pilotable BT): https://www.nexusmods.com/newvegas/mods/55673
+- BT7274Summon (visual do BT-7274 / BT-7274 look): https://www.nexusmods.com/newvegas/mods/100481
+- P51 Mustang Flight NV (avioes / planes): https://www.nexusmods.com/newvegas/mods/99837
+- XRE Vertibird: https://www.nexusmods.com/newvegas/mods/45809
+- New Vegas Drivables (carros / cars): https://www.nexusmods.com/newvegas/mods/100007
+- Halo Warthog: https://www.nexusmods.com/newvegas/mods/100402
+
+Ideias e estudos (nada copiado destes) / Ideas and studies (nothing copied)
+- Ragdolls e Ragdoll Pinning, de MadAce: https://www.nexusmods.com/newvegas/mods/97401
+- PLANCK (Skyrim VR), Blade & Sorcery e Hard Bullet: fisica de segurar e bater / grab and hit physics
+- fnv_decomp, de momusdigital: https://github.com/momusdigital/fnv_decomp
 
 Fallout: New Vegas e da Bethesda e da Obsidian. Titanfall e da Respawn e da EA. Este e um projeto de fas, sem ligacao
 com nenhuma delas. Voce precisa ter o jogo.
+Fallout: New Vegas belongs to Bethesda and Obsidian; Titanfall to Respawn and EA. Fan project, not affiliated with any
+of them. You must own the game.

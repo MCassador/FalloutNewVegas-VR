@@ -1,0 +1,114 @@
+#version 450
+
+// 10/12 (yawwarp1012, d3d9.vrRepeatYawWarp; vr_yaw_warp.cpp): one eye's picture classified at half its size, when the frame is
+// submitted: bit 0 = near (the world's depth, kept around the first-person pass, nearer than the cut: cabin, car, hands, gun, body), bit 1 = one of our panels / lasers /
+// tunnels (the eye as submitted differs from the copy made before vr_panel_compose drew into it). The fill thread warps only what
+// has neither bit.
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(binding = 0) uniform texture2D depthTex;    // the world's depth kept right BEFORE the first-person pass (the game clears it there)
+layout(binding = 1) uniform texture2D eyeTex;
+layout(binding = 2) uniform texture2D worldTex;
+layout(binding = 3) uniform sampler   smp;
+layout(binding = 4, r8ui) uniform writeonly uimage2D clsOut;
+layout(binding = 5) uniform texture2D depthAfterTex;   // the same depth right AFTER the first-person pass (the arms and gun in it)
+layout(binding = 6) buffer Diag { uint d[]; } diag;  // per eye: ~min, max (before), ~min, max (after), near, total, centre-low before, after
+
+layout(push_constant) uniform PC {
+  uvec2 clsSize;     // this picture's size (half the eye's, rounded up)
+  uvec2 colSize;     // the eye's size
+  uvec2 depthSize;   // the depth's size (the game's drawing; the same lens as the eye)
+  float dThresh;     // the stored depth of the cut
+  uint  flags;       // bit 0: the copy before the panels is there; bit 1: the depth is reversed (the far is 0);
+                     // bit 2: the depth before the first person is there; bit 3: the one after it is
+  uint  diagBase;    // this eye's 8 uints in the diag buffer
+  uint  pad0, pad1, pad2;
+  vec4  uvMap;       // 10/12 (yawwarp3-1012): the picture's uv to the depth's: u * x + y, v * z + w (1 0 1 0: the same lens, FSR 1)
+} pc;
+
+// 10/12 (yawwarp2-1012): the depth sampled is the world's own (MSAA resolved to the nearest sample) kept around the first-person
+// pass, not the one bound when the eye is copied (log 0057: near_pct 0 in every window; that one is all far, as FSR 3.1's was on 19/11)
+float depthAt(texture2D t, vec2 uv) {
+  // (10/12 yawwarp3-1012: through the lenses when the depth was drawn through another one - the external FSR 4's drawing; with 1 0 1 0
+  // the uv as before, exactly)
+  uv = clamp(vec2(uv.x * pc.uvMap.x + pc.uvMap.y, uv.y * pc.uvMap.z + pc.uvMap.w), vec2(0.0), vec2(1.0));
+  ivec2 d = ivec2(min(uvec2(uv * vec2(pc.depthSize)), pc.depthSize - 1u));
+  return texelFetch(sampler2D(t, smp), d, 0).r;
+}
+
+bool isNear(float z) {
+  return (pc.flags & 2u) != 0u ? z > pc.dThresh : z < pc.dThresh;
+}
+
+bool nearAt(vec2 uv) {
+  return ((pc.flags & 4u) != 0u && isNear(depthAt(depthTex, uv))) || ((pc.flags & 8u) != 0u && isNear(depthAt(depthAfterTex, uv)));
+}
+
+shared uint sMinA, sMaxA, sMinB, sMaxB, sNear, sTotal;
+
+void main() {
+  uvec2 c = gl_GlobalInvocationID.xy;
+  bool inside = all(lessThan(c, pc.clsSize));
+
+  if (gl_LocalInvocationIndex == 0u) {
+    sMinA = 0u; sMaxA = 0u; sMinB = 0u; sMaxB = 0u; sNear = 0u; sTotal = 0u;
+  }
+
+  barrier();
+
+  if (inside) {
+    uint v = 0u;
+
+    if ((pc.flags & 1u) != 0u) {
+      for (uint j = 0u; j < 2u; j++) {
+        for (uint i = 0u; i < 2u; i++) {
+          ivec2 p = ivec2(min(c * 2u + uvec2(i, j), pc.colSize - 1u));
+          vec3 a = texelFetch(sampler2D(eyeTex, smp), p, 0).rgb;
+          vec3 b = texelFetch(sampler2D(worldTex, smp), p, 0).rgb;
+
+          if (any(notEqual(a, b)))
+            v |= 2u;
+        }
+      }
+    }
+
+    // the footprint's four inner corners in the depth (the game's MSAA already resolved to the nearest sample): near if any is
+    vec2 lo = vec2(c) / vec2(pc.clsSize);
+    vec2 hi = vec2(c + 1u) / vec2(pc.clsSize);
+    vec2 a = mix(lo, hi, 0.2);
+    vec2 b = mix(lo, hi, 0.8);
+
+    if (nearAt(a) || nearAt(b) || nearAt(vec2(a.x, b.y)) || nearAt(vec2(b.x, a.y)))
+      v |= 1u;
+
+    imageStore(clsOut, ivec2(c), uvec4(v));
+
+    // the diagnosis (the footprint's centre; depth >= 0, so its bits order as the values do)
+    vec2 m = (lo + hi) * 0.5;
+    uint za = (pc.flags & 4u) != 0u ? floatBitsToUint(max(depthAt(depthTex, m), 0.0)) : 0u;
+    uint zb = (pc.flags & 8u) != 0u ? floatBitsToUint(max(depthAt(depthAfterTex, m), 0.0)) : 0u;
+
+    if ((pc.flags & 4u) != 0u) { atomicMax(sMinA, ~za); atomicMax(sMaxA, za); }
+    if ((pc.flags & 8u) != 0u) { atomicMax(sMinB, ~zb); atomicMax(sMaxB, zb); }
+    if ((v & 1u) != 0u) atomicAdd(sNear, 1u);
+    atomicAdd(sTotal, 1u);
+
+    // the centre of the picture's lower part (a car's dashboard, the hands)
+    if (c == uvec2(pc.clsSize.x / 2u, (pc.clsSize.y * 85u) / 100u)) {
+      diag.d[pc.diagBase + 6u] = za;
+      diag.d[pc.diagBase + 7u] = zb;
+    }
+  }
+
+  barrier();
+
+  if (gl_LocalInvocationIndex == 0u) {
+    if (sMinA != 0u) atomicMax(diag.d[pc.diagBase + 0u], sMinA);
+    if (sMaxA != 0u) atomicMax(diag.d[pc.diagBase + 1u], sMaxA);
+    if (sMinB != 0u) atomicMax(diag.d[pc.diagBase + 2u], sMinB);
+    if (sMaxB != 0u) atomicMax(diag.d[pc.diagBase + 3u], sMaxB);
+    atomicAdd(diag.d[pc.diagBase + 4u], sNear);
+    atomicAdd(diag.d[pc.diagBase + 5u], sTotal);
+  }
+}
